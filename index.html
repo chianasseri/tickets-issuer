@@ -1336,7 +1336,7 @@ function loadDb(f){if(!f)return;const r=new FileReader();r.onload=()=>{let d;try
  d.tickets.forEach(t=>{t.used=t.used?1:0;t.at=+t.at||0;t.nid=String(t.nid||'')});d.title=String(d.title||'');d.logo=/^data:image\//.test(d.logo||'')?d.logo:'';db=d;save();render();alert('بارگذاری شد: '+d.tickets.length+' بلیت')};r.readAsText(f)}
 async function printAll(){if(!db.tickets.length)return alert('بلیتی وجود ندارد');
  $('#sheet').innerHTML=db.tickets.map(t=>{const q=qrcode(0,'M');q.addData(t.id+'.'+t.sig);q.make();
- return`<div class="tk">${db.logo?`<img class="l" src="${esc(db.logo)}">`:''}<div><b>${esc(db.title)}</b><br>${esc(t.fn)} ${esc(t.ln)}<br><small>شماره: ${esc(t.id.toUpperCase())}</small></div><img class="q" src="${q.createDataURL(5,2)}"></div>`}).join('');
+ return`<div class="tk">${db.logo?`<img class="l" src="${esc(db.logo)}">`:''}<div><b>${esc(db.title)}</b><br>${esc(t.fn)} ${esc(t.ln)}<br>کد ملی: ${esc(t.nid)}<br><small>شماره: ${esc(t.id.toUpperCase())}</small></div><img class="q" src="${q.createDataURL(5,2)}"></div>`}).join('');
  await Promise.all([...document.querySelectorAll('#sheet img')].map(i=>i.decode().catch(()=>0)));window.print()}
 window.onafterprint=()=>{$('#sheet').innerHTML=''}
 
