@@ -1288,14 +1288,14 @@ input{width:100%;padding:10px;margin:4px 0;border:1px solid #ccc;border-radius:1
 <b>رویداد جدید</b>
 <input id="nn" placeholder="نام رویداد (نام پوشه‌ی رویداد هم همین است)">
 <div class="row"><input id="nd" placeholder="تاریخ مراسم (مثلاً ۱۴۰۵/۰۲/۱۰)"><input id="nt" type="time"></div>
-<div class="row"><button onclick="createEvent()">✅ ایجاد رویداد</button><button class="g" onclick="$('#newev').style.display='none';render()">انصراف</button></div></section>
+<div class="row"><button onclick="makeEvent()">✅ ایجاد رویداد</button><button class="g" onclick="$('#newev').style.display='none';render()">انصراف</button></div></section>
 
 <section id="evinfo"><div class="row"><input id="date" placeholder="تاریخ مراسم" oninput="if(db){db.date=this.value;save()}"><input id="time" type="time" oninput="if(db){db.time=this.value;save()}"></div></section>
 
 <section id="pi">
 <div class="row"><input id="fn" placeholder="نام"><input id="ln" placeholder="نام خانوادگی"></div>
 <input id="nid" placeholder="کد ملی" inputmode="numeric" maxlength="10">
-<div class="row"><button onclick="add()">➕ ثبت بلیت و ارسال</button><button class="g" onclick="printAll()">🖨 چاپ همه</button></div>
+<div class="row"><button onclick="addTicket()">➕ ثبت بلیت و ارسال</button><button class="g" onclick="printAll()">🖨 چاپ همه</button></div>
 </section>
 
 <section id="lst"><div class="stats"><div>کل<b id="s1">0</b></div><div>وارد شده<b id="s2">0</b></div><div>باقی‌مانده<b id="s3">0</b></div></div>
@@ -1341,7 +1341,7 @@ try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}ca
 
 /* ---------- رویدادها ---------- */
 function newEvent(){$('#nn').value=$('#nd').value=$('#nt').value='';$('#newev').style.display='block';$('#nn').focus()}
-function createEvent(){const name=$('#nn').value.trim();if(!name)return toast('نام رویداد را وارد کنید');
+function makeEvent(){const name=$('#nn').value.trim();if(!name)return toast('نام رویداد را وارد کنید');
  if(Object.values(S.events).some(e=>safe(e.title)===safe(name)))return toast('رویدادی با این نام وجود دارد');
  const e={eid:rnd(8),secret:rnd(32),title:name,date:$('#nd').value.trim(),time:$('#nt').value,tickets:[],updated:Date.now()};
  S.events[e.eid]=e;db=e;lsSave();$('#newev').style.display='none';render();pushDb();toast('رویداد ساخته شد')}
@@ -1389,7 +1389,7 @@ function loadDb(f){if(!f)return;const r=new FileReader();r.onload=async()=>{cons
 async function sig(id){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(db.secret),{name:'HMAC',hash:'SHA-256'},false,['sign']);
  const s=await crypto.subtle.sign('HMAC',k,new TextEncoder().encode(id));return[...new Uint8Array(s)].slice(0,6).map(b=>b.toString(16).padStart(2,'0')).join('')}
 function okNid(c){if(!/^\d{10}$/.test(c)||/^(\d)\1{9}$/.test(c))return false;let s=0;for(let i=0;i<9;i++)s+=c[i]*(10-i);const r=s%11;return r<2?+c[9]===r:+c[9]===11-r}
-async function add(){if(!db)return toast('اول یک رویداد بسازید یا انتخاب کنید');const fn=nz($('#fn').value.trim()),ln=nz($('#ln').value.trim()),nid=fa2en($('#nid').value.trim());
+async function addTicket(){if(!db)return toast('اول یک رویداد بسازید یا انتخاب کنید');const fn=nz($('#fn').value.trim()),ln=nz($('#ln').value.trim()),nid=fa2en($('#nid').value.trim());
  if(!fn||!ln)return toast('نام و نام خانوادگی را وارد کنید');
  if(!okNid(nid)&&!await ask('کد ملی معتبر به نظر نمی‌رسد. ادامه می‌دهید؟'))return;
  if(db.tickets.some(t=>t.nid===nid)&&!await ask('این کد ملی قبلاً ثبت شده. ادامه؟'))return;
