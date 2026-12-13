@@ -1254,7 +1254,7 @@ module.exports = QRCode;
 var QRCode=req("index"),EC=req("QRErrorCorrectLevel");
 window.qrcode=function(type,ecl){var data=[],q=null;var o={addData:function(d){data.push(d)},
 make:function(){for(var t=Math.max(1,type);t<=40;t++){try{var c=new QRCode(t,EC[ecl]);data.forEach(function(d){c.addData(d)});c.make();q=c;return}catch(e){}}throw new Error("overflow")},
-getModuleCount:function(){return q.getModuleCount()},
+getModuleCount:function(){return q.getModuleCount()},isDark:function(r,c){return q.isDark(r,c)},
 createDataURL:function(cell,margin){var n=q.getModuleCount(),s=(n+margin*2)*cell,cv=document.createElement("canvas");cv.width=cv.height=s;var x=cv.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,s,s);x.fillStyle="#000";
 for(var r=0;r<n;r++)for(var c=0;c<n;c++)if(q.isDark(r,c))x.fillRect((c+margin)*cell,(r+margin)*cell,cell,cell);return cv.toDataURL("image/png")}};return o}})();</script>
 <style>
@@ -1401,7 +1401,7 @@ function makePdf(jpg,w,h){const pw=595.28,ph=pw*h/w,enc=new TextEncoder(),parts=
 const fname=t=>('بلیت '+t.fn+' '+t.ln+' - '+t.id.toUpperCase()).replace(/[\\\/:*?"<>|]/g,'')+'.pdf';
 async function ticketFile(t){const c=await renderTicket(t);const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.92));
  return new File([makePdf(new Uint8Array(await b.arrayBuffer()),c.width,c.height)],fname(t),{type:'application/pdf'})}
-async function shareTicket(t,fresh){toast('در حال ساخت PDF…');let f;try{f=await ticketFile(t)}catch(e){return toast('ساخت PDF ممکن نشد')}
+async function shareTicket(t,fresh){toast('در حال ساخت PDF…');let f;try{f=await ticketFile(t)}catch(e){return toast('ساخت PDF ممکن نشد: '+(e&&e.message||e))}
  const saved=await writeF(f.name,f);if(fresh)await pushDb();
  try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:db.title||'بلیت',text:(db.title||'بلیت')+' — '+t.fn+' '+t.ln});if(saved)toast('در پوشه‌ی Tickets ذخیره شد')}
   else{dl(f);toast(saved?'در پوشه‌ی Tickets ذخیره شد':'PDF دانلود شد')}}
