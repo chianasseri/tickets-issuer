@@ -1303,7 +1303,7 @@ input{width:100%;padding:10px;margin:4px 0;border:1px solid #ccc;border-radius:1
 <button class="r" style="width:100%;margin-top:10px" onclick="delAll()">🧹 حذف همه‌ی بلیت‌های این رویداد</button></section>
 
 <section id="bk"><div class="row">
-<label class="btn g">📂 بارگذاری دیتابیس<input type="file" accept=".json" hidden onchange="loadDb(this.files[0]);this.value=''"></label>
+<label class="btn g">📂 بارگذاری دیتابیس<input type="file" hidden onchange="loadDb(this.files[0]);this.value=''"></label>
 <button onclick="saveDb()">💾 ذخیره دیتابیس</button>
 <button class="g" onclick="shareDb()">📤 ارسال دیتابیس</button></div></section>
 </main>
@@ -1334,9 +1334,11 @@ let tt;function toast(m){const e=$('#toast');e.textContent=m;e.style.opacity=1;c
 /* ---------- ذخیره‌ی خودکار ---------- */
 let ft;
 function lsSave(){S.cur=db?db.eid:null;try{localStorage.setItem('issuer-events',JSON.stringify(S))}catch(e){}}
-function save(){if(!db)return;db.updated=Date.now();lsSave();clearTimeout(ft);ft=setTimeout(()=>pushDb(),600)}
-addEventListener('pagehide',()=>{pushDb()});
-document.addEventListener('visibilitychange',()=>{if(document.hidden)pushDb()});
+const dirty=new Set();
+async function flush(){const L=[...dirty];dirty.clear();for(const e of L)await pushDb(e)}
+function save(){if(!db)return;db.updated=Date.now();lsSave();dirty.add(db);clearTimeout(ft);ft=setTimeout(flush,600)}
+addEventListener('pagehide',()=>{dirty.add(db);flush()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(db)dirty.add(db);flush()}});
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 
 /* ---------- رویدادها ---------- */
@@ -1380,7 +1382,10 @@ function parseDb(s){try{const d=JSON.parse(s);if(!Array.isArray(d.tickets)||type
 function dl(f){const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
 const dbFile=()=>new File([JSON.stringify(db)],'tickets-db.json',{type:'application/json'});
 async function saveDb(){if(!db)return;const f=dbFile();if(await pushDb())toast('دیتابیس در پوشه‌ی رویداد ذخیره شد');else dl(f)}
-async function shareDb(){if(!db)return;const f=dbFile();await pushDb();try{if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],title:'دیتابیس بلیت‌ها'});else dl(f)}catch(e){}}
+async function shareDb(){if(!db)return;const f=new File([JSON.stringify(db)],'tickets-db.txt',{type:'text/plain'});
+ try{if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],title:'دیتابیس بلیت‌ها: '+db.title,text:'فایل دیتابیس (برای برنامه‌ی کنترل)'});else{dl(dbFile());toast('اشتراک‌گذاری فایل پشتیبانی نمی‌شود؛ فایل دانلود شد')}}
+ catch(e){if(e.name!=='AbortError')toast('ارسال ممکن نشد: '+(e.message||e.name))}
+ pushDb()}
 function loadDb(f){if(!f)return;const r=new FileReader();r.onload=async()=>{const d=parseDb(r.result);if(!d)return toast('فایل نامعتبر است');
  const ex=Object.values(S.events).find(e=>e.secret===d.secret);if(ex&&!await ask('این رویداد قبلاً در برنامه هست. جایگزین شود؟'))return;
  d.eid=ex?ex.eid:rnd(8);if(!d.title)d.title='رویداد '+(Object.keys(S.events).length+1);S.gone=S.gone.filter(x=>x!==d.secret);S.events[d.eid]=d;db=d;save();render();toast('بارگذاری شد: '+d.tickets.length+' بلیت')};r.readAsText(f)}
@@ -1434,10 +1439,10 @@ const fname=t=>('بلیت '+t.fn+' '+t.ln+' - '+t.id.toUpperCase()).replace(/[\\
 async function ticketFile(t){const c=await renderTicket(t);const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.92));
  return new File([makePdf(new Uint8Array(await b.arrayBuffer()),c.width,c.height)],fname(t),{type:'application/pdf'})}
 async function shareTicket(t,fresh){const ev=db;toast('در حال ساخت PDF…');let f;try{f=await ticketFile(t)}catch(e){return toast('ساخت PDF ممکن نشد: '+(e&&e.message||e))}
- const saved=await writeF(f.name,f,ev);if(fresh)await pushDb(ev);
- try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:db.title||'بلیت',text:(db.title||'بلیت')+' — '+t.fn+' '+t.ln});if(saved)toast('در پوشه‌ی رویداد ذخیره شد')}
-  else{dl(f);toast(saved?'در پوشه‌ی رویداد ذخیره شد':'PDF دانلود شد')}}
- catch(e){if(e.name==='AbortError')toast(saved?'ذخیره شد؛ ارسال لغو شد':'ارسال لغو شد');else if(e.name==='NotAllowedError')toast((saved?'ذخیره شد. ':'')+'برای اشتراک، روی نام بلیت در فهرست بزنید');else{dl(f)}}}
+ try{if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],title:ev.title||'بلیت',text:(ev.title||'بلیت')+' — '+t.fn+' '+t.ln});
+  else{dl(f);toast('اشتراک‌گذاری پشتیبانی نمی‌شود؛ PDF دانلود شد')}}
+ catch(e){if(e.name==='AbortError')toast('ارسال لغو شد؛ برای ارسال دوباره روی نام بلیت بزنید');else if(e.name==='NotAllowedError')toast('برای اشتراک، روی نام بلیت در فهرست بزنید');else{dl(f)}}
+ if(fresh)pushDb(ev)}
 async function printAll(){if(!db||!db.tickets.length)return toast('بلیتی وجود ندارد');toast('در حال آماده‌سازی چاپ…');let h='';
  for(const t of db.tickets){const c=await renderTicket(t);h+='<img src="'+c.toDataURL('image/jpeg',.88)+'">'}
  $('#sheet').innerHTML=h;await Promise.all([...document.querySelectorAll('#sheet img')].map(i=>i.decode().catch(()=>0)));window.print()}
